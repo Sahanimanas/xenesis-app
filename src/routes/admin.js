@@ -72,4 +72,31 @@ router.delete("/:id", async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: "Server error" }); }
 });   
 
+router.get("/stats",async (req, res) => {
+  try{
+    const sales = await query("SELECT COUNT(*) FROM users where role='sales'");
+    const purchase = await query("SELECT COUNT(*) FROM users where role='purchase'");
+    const admin = await query("SELECT COUNT(*) FROM users where role='admin'");
+    const productCountR = await query("SELECT COUNT(*) FROM products");
+    const supplierCountR = await query("SELECT COUNT(*) FROM suppliers");
+    const completed_tickets = await query("SELECT COUNT(*) FROM tickets where status!='completed'");
+    const pending_tickets = await query("SELECT COUNT(*) FROM tickets where status!='pending'");
+    res.json({
+     user:{ sales: parseInt(sales.rows[0].count,10),
+      purchase: parseInt(purchase.rows[0].count,10),
+      admin: parseInt(admin.rows[0].count,10),
+     },
+     inventory:{
+      productCount: parseInt(productCountR.rows[0].count,10),
+      supplierCount: parseInt(supplierCountR.rows[0].count,10),
+     },
+      tickets:{ completed: parseInt(completed_tickets.rows[0].count,10),
+      pending: parseInt(pending_tickets.rows[0].count,10),
+     }  
+    }); 
+  } 
+  catch(err){ console.error(err); res.status(500).json({ error: "Server error" }); }
+    
+  });  
+  
 export default router;
