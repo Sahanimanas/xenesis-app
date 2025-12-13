@@ -10,6 +10,7 @@ const router = express.Router();
 router.post("/register", async (req, res) => {
   const { name, email, password, role } = req.body;
   if (!name || !email || !password) return res.status(400).json({ error: "name, email, password required" });
+  if(role =="admin") return res.status(400).json({ error: "Cannot register as admin" });
   try {
     const hashed = await hashPassword(password);
     const id = uuidv4();

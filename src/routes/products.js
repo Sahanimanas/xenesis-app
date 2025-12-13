@@ -83,9 +83,10 @@ router.get("/:id", async (req, res) => {
  * multipart/form-data:
  *  - fields: name, sku, description, price, stock, category_id, subcategory_id, attributes (JSON string)
  *  - files: images (multiple)
- */
-// Helper function to validate UUID format
-// Helper function to validate UUID format
+ 
+Helper function to validate UUID format
+ Helper function to validate UUID format
+**/
 function isValidUUID(str) {
   if (!str) return false;
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -120,7 +121,6 @@ async function resolveToUUID(value, tableName) {
     return null;
   }
 }
-
 router.post("/", requireAuth, upload.array("images", 6), async (req, res) => {
   try {
     const { 
@@ -319,7 +319,6 @@ router.put("/:id", requireAdmin, upload.array("images", 6), async (req, res) => 
     res.json(r.rows[0]);
   } catch (err) { console.error(err); res.status(500).json({ error: "Server error" }); }
 });
-
 /** delete a product image (admin) */
 router.delete("/:productId/images/:imageId", requireAdmin, async (req, res) => {
   try {
@@ -328,5 +327,7 @@ router.delete("/:productId/images/:imageId", requireAdmin, async (req, res) => {
     res.json({ ok: true });
   } catch (err) { console.error(err); res.status(500).json({ error: "Server error" }); }
 });
+
+
 
 export default router;

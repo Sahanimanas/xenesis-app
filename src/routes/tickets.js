@@ -82,15 +82,7 @@ const description = notesFromSales || null;
       ]
     );
 
-    // ---------------------------
-    // INSERT ACTIVITY LOG
-    // ---------------------------
-    // const aid = uuidv4();
-    // await query(
-    //   `INSERT INTO ticket_activity (id, ticket_id, user_id, action, comment)
-    //    VALUES ($1,$2,$3,$4,$5)`,
-    //   [aid, id, req.user.id, "created", `Ticket created: ${ticketType}`]
-    // );
+ 
 
     const r = await query("SELECT * FROM tickets WHERE id=$1", [id]);
     res.status(201).json(r.rows[0]);
@@ -107,9 +99,6 @@ router.post(
   upload.array("supportingDocs", 10),
   async (req, res) => {
     try {
-      console.log("BODY:", req.body);
-      console.log("FILES:", req.files);
-
       const {
         productId,
         currentProductName,
@@ -201,7 +190,7 @@ router.post(
   async (req, res) => {
     try {
       const {
-        productId,
+        productId,  
         quantity,
         expectedUnitPrice,
         totalExpectedPrice,
@@ -299,7 +288,6 @@ const users= [];
       // console.log(data.created_by)
       const user = await query('select name from users where id=$1',[data.created_by]);
       
-      
       return{
         ...data,
         created_by:user.rows[0].name || null,
@@ -346,36 +334,6 @@ router.get("/:id", requireAuth, async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: "Server error" }); }
 });
 
-// router.post("/:id/activity", requireAut/* acc */d, async (req, res) => {
-//   try {
-//     const { action, comment } = req.body;
-//     const aid = uuidv4();
-//     await query("INSERT INTO ticket_activity (id, ticket_id, user_id, action, comment) VALUES ($1,$2,$3,$4,$5)", [aid, req.params.id, req.user.id, action || "comment", comment || null]);
-//     res.json({ ok: true });
-//   } catch (err) { console.error(err); res.status(500).json({ error: "Server error" }); }
-// });
-
-// router.post("/:id/quotes", requireAuth, async (req, res) => {
-//   try {
-//     const { supplier_id, quoted_price, notes } = req.body;
-//     const qid = uuidv4();
-//     await query("INSERT INTO supplier_quotes (id, ticket_id, supplier_id, quoted_price, notes) VALUES ($1,$2,$3,$4,$5)", [qid, req.params.id, supplier_id, quoted_price, notes || null]);
-//     const aid = uuidv4();
-//     await query("INSERT INTO ticket_activity (id, ticket_id, user_id, action, comment) VALUES ($1,$2,$3,$4,$5)", [aid, req.params.id, req.user.id, "supplier_quote", `Quote: ${quoted_price}`]);
-//     res.status(201).json({ ok: true });
-//   } catch (err) { console.error(err); res.status(500).json({ error: "Server error" }); }
-// });
-
-// router.put("/:id/status", requireAuth, async (req, res) => {
-//   try {
-//     const { status } = req.body;
-//     await query("UPDATE tickets SET status=$1, updated_at=NOW() WHERE id=$2", [status, req.params.id]);
-//     const aid = uuidv4();
-//     await query("INSERT INTO ticket_activity (id, ticket_id, user_id, action, comment) VALUES ($1,$2,$3,$4,$5)", [aid, req.params.id, req.user.id, "status_change", status]);
-//     res.json({ ok: true });
-//   } catch (err) { console.error(err); res.status(500).json({ error: "Server error" }); }
-// });
-
 
 router.post("/:ticketId/responses", requireAuth, upload.array("attachments", 10), async (req, res) => {
   try {
@@ -405,7 +363,7 @@ router.post("/:ticketId/responses", requireAuth, upload.array("attachments", 10)
       req.user.id,
       title,
       description || null,
-      uploadedUrls.length ? JSON.stringify(uploadedUrls) : null
+      uploadedUrls.length ? JSON.stringify(uploadedUrls) : [""]
     ]);
 
     res.json({ success: true, response_id: id });
@@ -415,13 +373,32 @@ router.post("/:ticketId/responses", requireAuth, upload.array("attachments", 10)
   }
 });
 
-router.get("/:ticketId/responses", requireAuth, async (req, res) => {
+router.get("/:ticketId/responses", requireAuth, async (req, res) => { 
   const r = await query(
     "SELECT * FROM ticket_responses WHERE ticket_id=$1 ORDER BY created_at",
     [req.params.ticketId]
   );
-  res.json(r.rows);
+     const updated_users = await Promise.all(r.rows.map(async (row) => {
+      // console.log(data.created_by)
+      const user = await query('select name from users where id=$1',[row.user_id]);
+      
+      return{
+        ...row,
+        responded_by:user.rows[0].name|| null,
+      }
+    })
+   )
+  
+
+  res.json(updated_users);
 });
 
+router.put("/:id/status", requireAuth, async (req, res) => {
+  try {
+    const { status } = req.body;
+    await query("UPDATE tickets SET status=$1 WHERE id=$2", [status, req.params.id]);
+    res.json({ ok: true });
+  } catch (err) { console.error(err); res.status(500).json({ error: "cannot update the status, server having some trouble" }); }
+});
 
 export default router;
